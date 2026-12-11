@@ -6,6 +6,26 @@
       <p class="subtitle">Explore os habitantes de todas as dimensoes.</p>
     </header>
 
+    <form class="search-panel" @submit.prevent="runSearch">
+      <label class="search-field">
+        <span>Nome do personagem</span>
+        <input v-model="searchName" type="search" placeholder="Ex: Rick, Morty, Summer...">
+      </label>
+
+      <label class="season-field">
+        <span>Temporada</span>
+        <select v-model="selectedSeason">
+          <option value="">Todas</option>
+          <option v-for="season in 7" :key="season" :value="String(season)">
+            Temporada {{ season }}
+          </option>
+        </select>
+      </label>
+
+      <button class="search-button" type="submit">Pesquisar</button>
+      <button v-if="searchActive" class="clear-button" type="button" @click="clearSearch">Limpar</button>
+    </form>
+
     <Loading v-if="isLoading" />
 
     <section v-else-if="errorMessage" class="state-panel error-panel" role="alert">
@@ -20,8 +40,16 @@
     </section>
 
     <template v-else>
-      <CharacterList :characters="characters" />
+      <HologramViewer
+        :character="selectedCharacter"
+        :index="selectedIndex"
+        :total="characters.length"
+        @previous="previousCharacter"
+        @next="nextCharacter"
+      />
+      <CharacterList :characters="characters" @select="selectCharacter" />
       <Pagination
+        v-if="!searchActive"
         :current-page="currentPage"
         :total-pages="totalPages"
         :has-previous="Boolean(pagination.prev)"
@@ -34,17 +62,19 @@
 </template>
 
 <script>
-import { getCharacters } from './services/api'
+import { getCharacters, searchCharacters } from './services/api'
 import CharacterList from './components/CharacterList.vue'
 import Pagination from './components/Pagination.vue'
 import Loading from './components/Loading.vue'
+import HologramViewer from './components/HologramViewer.vue'
 
 export default {
   name: 'App',
   components: {
     CharacterList,
     Pagination,
-    Loading
+    Loading,
+    HologramViewer
   },
   data() {
     return {
@@ -56,11 +86,20 @@ export default {
       currentPage: 1,
       totalPages: 1,
       isLoading: true,
-      errorMessage: ''
+      errorMessage: '',
+      searchName: '',
+      selectedSeason: '',
+      searchActive: false,
+      selectedIndex: 0
     }
   },
   created() {
     this.loadCharacters(1)
+  },
+  computed: {
+    selectedCharacter() {
+      return this.characters[this.selectedIndex] || null
+    }
   },
   methods: {
     async loadCharacters(page) {
@@ -76,6 +115,7 @@ export default {
         }
         this.currentPage = page
         this.totalPages = data.info.pages
+        this.selectedIndex = 0
         window.scrollTo({ top: 0, behavior: 'smooth' })
       } catch (error) {
         this.characters = []
@@ -92,6 +132,51 @@ export default {
     goToNextPage() {
       if (this.pagination.next) {
         this.loadCharacters(this.currentPage + 1)
+      }
+    },
+    async runSearch() {
+      this.isLoading = true
+      this.errorMessage = ''
+      this.searchActive = Boolean(this.searchName.trim() || this.selectedSeason)
+
+      try {
+        const data = await searchCharacters(this.searchName.trim(), this.selectedSeason)
+        this.characters = data.results
+        this.pagination = {
+          prev: data.info.prev,
+          next: data.info.next
+        }
+        this.currentPage = 1
+        this.totalPages = data.info.pages || 1
+        this.selectedIndex = 0
+      } catch (error) {
+        this.characters = []
+        this.errorMessage = error.message || 'Nao foi possivel realizar a pesquisa.'
+      } finally {
+        this.isLoading = false
+      }
+    },
+    async clearSearch() {
+      this.searchName = ''
+      this.selectedSeason = ''
+      this.searchActive = false
+      await this.loadCharacters(1)
+    },
+    selectCharacter(character) {
+      const index = this.characters.findIndex((item) => item.id === character.id)
+      if (index >= 0) {
+        this.selectedIndex = index
+        document.querySelector('.hologram-viewer')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    },
+    previousCharacter() {
+      if (this.characters.length > 1) {
+        this.selectedIndex = (this.selectedIndex - 1 + this.characters.length) % this.characters.length
+      }
+    },
+    nextCharacter() {
+      if (this.characters.length > 1) {
+        this.selectedIndex = (this.selectedIndex + 1) % this.characters.length
       }
     }
   }
@@ -154,6 +239,96 @@ input {
 .subtitle {
   margin: 12px 0 0;
   color: #9fb1be;
+}
+
+.search-panel {
+  display: grid;
+  grid-template-columns: minmax(220px, 1fr) 180px auto auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 26px;
+  padding: 16px;
+  border: 1px solid rgba(75, 202, 255, 0.18);
+  border-radius: 16px;
+  background: rgba(11, 35, 53, 0.86);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.18);
+}
+
+.search-field,
+.season-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: #91b1c3;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.search-field input,
+.season-field select {
+  width: 100%;
+  height: 46px;
+  border: 1px solid rgba(112, 210, 244, 0.22);
+  border-radius: 9px;
+  outline: none;
+  background: rgba(3, 18, 32, 0.88);
+  color: #edfaff;
+  padding: 0 13px;
+  text-transform: none;
+}
+
+.search-field input:focus,
+.season-field select:focus {
+  border-color: #60cdec;
+  box-shadow: 0 0 0 3px rgba(96, 205, 236, 0.1);
+}
+
+.search-button,
+.clear-button {
+  height: 46px;
+  border-radius: 9px;
+  border: 1px solid #76e83d;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.search-button {
+  min-width: 110px;
+  background: #76e83d;
+  color: #09121a;
+}
+
+.clear-button {
+  padding: 0 14px;
+  background: transparent;
+  color: #76e83d;
+}
+
+@media (max-width: 760px) {
+  .search-panel {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .search-field {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 480px) {
+  .search-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .search-field {
+    grid-column: auto;
+  }
+
+  .search-button,
+  .clear-button {
+    width: 100%;
+  }
 }
 
 .state-panel {
