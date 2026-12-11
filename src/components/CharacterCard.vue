@@ -1,5 +1,5 @@
 <template>
-  <article class="character-card">
+  <article class="character-card" role="button" tabindex="0" @click="$emit('select', character)" @keydown.enter="$emit('select', character)">
     <img :src="character.image" :alt="character.name" class="character-image">
 
     <div class="character-content">
@@ -14,6 +14,17 @@
         <span class="status-dot" aria-hidden="true"></span>
         {{ statusLabel }}
       </p>
+
+      <div class="traits">
+        <span>{{ character.species }}</span>
+        <span>{{ genderLabel }}</span>
+        <span>{{ character.episode.length }} eps.</span>
+      </div>
+
+      <p class="origin">
+        <span>Origem</span>
+        <strong>{{ character.origin.name }}</strong>
+      </p>
     </div>
   </article>
 </template>
@@ -27,6 +38,7 @@ export default {
       required: true
     }
   },
+  emits: ['select'],
   computed: {
     statusLabel() {
       const labels = {
@@ -43,6 +55,15 @@ export default {
         unknown: 'status-unknown'
       }
       return classes[this.character.status] || 'status-unknown'
+    },
+    genderLabel() {
+      const labels = {
+        Female: 'Feminino',
+        Male: 'Masculino',
+        Genderless: 'Sem genero',
+        unknown: 'Desconhecido'
+      }
+      return labels[this.character.gender] || this.character.gender
     }
   }
 }
@@ -57,6 +78,7 @@ export default {
   border-radius: 18px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
   transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+  cursor: pointer;
 }
 
 .character-card:hover {
@@ -151,5 +173,35 @@ h2 {
 
 .status-unknown .status-dot {
   background: #adb8c0;
+}
+
+.traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.traits span {
+  padding: 5px 8px;
+  border: 1px solid rgba(159, 195, 211, 0.16);
+  border-radius: 7px;
+  color: #bcd0dc;
+  background: rgba(159, 195, 211, 0.06);
+  font-size: 0.72rem;
+}
+
+.origin {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 12px 0 0;
+  color: #9fb1be;
+  font-size: 0.78rem;
+}
+
+.origin strong {
+  color: #dce8ef;
+  font-size: 0.86rem;
 }
 </style>
