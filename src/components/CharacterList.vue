@@ -4,6 +4,7 @@
       v-for="character in characters"
       :key="character.id"
       :character="character"
+      @select="$emit('select', $event)"
     />
   </section>
 </template>
@@ -21,7 +22,8 @@ export default {
       type: Array,
       default: () => []
     }
-  }
+  },
+  emits: ['select']
 }
 </script>
 
