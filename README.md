@@ -23,6 +23,10 @@ Este projeto apresenta uma listagem dinamica de personagens, trabalhando compone
 - Paginacao com botoes Anterior e Proxima
 - Numeracao da pagina atual e do total de paginas
 - Estados de carregamento, erro, lista vazia e sucesso
+- Pesquisa por nome e filtragem por temporada
+- Visualizador holografico inspirado na plataforma anexada
+- Navegacao entre personagens um por vez
+- Caracteristicas principais: especie, genero, origem, localizacao e episodios
 - Layout responsivo em computadores, tablets e smartphones
 
 ## Integracao com a API
